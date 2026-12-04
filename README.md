@@ -1,17 +1,28 @@
-เสกสรรค์  ไชยคำมี 69319010016
+# backend-api-w1 : Repair API ระบบแจ้งซ่อมคอมพิวเตอร์
 
-## สัปดาห์ที่ 2: RESTful API แบบ CRUD และ Postman Collection
+ผู้จัดทำ: เสกสรรค์ ไชยคำมี 69319010016 ชั้น ปวส.1
 
-### วิธีรันโปรเจกต์
-1. ติดตั้งแพ็กเกจ: `npm install`
-2. เริ่มการทำงานเซิร์ฟเวอร์: `node src/app.js` (เซิร์ฟเวอร์ทำงานที่ `http://localhost:3000`)
+## วิธีรันโปรเจกต์
+1. npm install
+2. npm run dev
+3. เปิด http://localhost:3000/api/v1/repair-requests
 
-### ตาราง API Endpoints (`/api/v1/repair-requests`)
+## ตาราง Endpoint
+| Use Case | Method | Endpoint | Status Code |
+|---|---|---|---|
+| ดูรายการงานรอซ่อม | GET | /api/v1/repair-requests | 200 |
+| ดูรายละเอียดคำขอ | GET | /api/v1/repair-requests/:id | 200, 404 |
+| แจ้งซ่อม | POST | /api/v1/repair-requests | 201, 400 |
+| รับงาน/อัปเดตสถานะ | PUT | /api/v1/repair-requests/:id | 200, 400, 404 |
+| ยกเลิกคำขอ | DELETE | /api/v1/repair-requests/:id | 204, 404, 409 |
 
-| Use Case | HTTP Method | Endpoint | คำอธิบาย | Status (สำเร็จ / ผิดพลาด) |
-| :--- | :--- | :--- | :--- | :--- |
-| แจ้งซ่อมอุปกรณ์ | `POST` | `/api/v1/repair-requests` | สร้างคำขอแจ้งซ่อมใหม่ (สถานะเริ่มต้น `pending`) | `201` / `400` |
-| ติดตามสถานะ / ดูรายการ | `GET` | `/api/v1/repair-requests` | ดึงรายการคำขอทั้งหมด (กรอง `?status=` ได้) | `200` / - |
-| ดูรายละเอียดคำขอ | `GET` | `/api/v1/repair-requests/:id` | ดึงข้อมูลคำขอรายรายการตาม ID | `200` / `404` |
-| อัปเดตสถานะและผลการซ่อม | `PUT` | `/api/v1/repair-requests/:id` | แก้ไขสถานะ ช่างผู้รับผิดชอบ และผลการซ่อม | `200` / `400`, `404` |
-| ยกเลิกคำขอแจ้งซ่อม | `DELETE` | `/api/v1/repair-requests/:id` | ลบ/ยกเลิกคำขอแจ้งซ่อม (ลบได้เฉพาะสถานะ `pending`) | `204` / `404`, `409` |
+## ตัวอย่าง Body สำหรับแจ้งซ่อม
+{ "computerId": "LAB2-PC05", "roomId": "LAB2", "reporterId": "tch001", "symptom": "จอฟ้าแล้วรีสตาร์ทเอง" }
+
+## การทดสอบ
+นำเข้า docs/postman/Repair-API.postman_collection.json ใน Postman แล้วกด Run collection
+
+## แผนภาพ UML
+- docs/uml/usecase.png
+- docs/uml/class-diagram.png
+```[cite: 19, 20]
