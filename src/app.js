@@ -1,20 +1,28 @@
-const express = require("express");
-const repairRequestRoutes = require("./routes/repairRequest.routes");
+const express = require('express');
+const repairRequestRoutes = require('./routes/repairRequest.routes');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-// อ่าน JSON Body
 app.use(express.json());
 
-// ผูก Router ที่ /api/v1/repair-requests ก่อน Handler 404
-app.use("/api/v1/repair-requests", repairRequestRoutes);
+// หน้าแรก ใช้เช็กว่าเซิร์ฟเวอร์ทำงาน
+app.get('/', (req, res) => {
+  res.json({ message: 'Repair API พร้อมใช้งาน', version: 'v1' });
+});
 
-// Handler 404 สำหรับ Route อื่นๆ ที่ไม่มีอยู่จริง
+app.use('/api/v1/repair-requests', repairRequestRoutes);
+
+// ไม่พบเส้นทาง
 app.use((req, res) => {
-  return res.status(404).json({ message: "Endpoint not found" });
+  res.status(404).json({ success: false, message: 'ไม่พบเส้นทาง ' + req.originalUrl });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+// JSON ผิดรูปแบบ หรือข้อผิดพลาดอื่น
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, message: 'รูปแบบ JSON ไม่ถูกต้อง' });
+  }
+  console.error(err);
+  res.status(500).json({ success: false, message: 'เกิดข้อผิดพลาดภายในเซิร์ฟเวอร์' });
 });
+
+module.exports = app;

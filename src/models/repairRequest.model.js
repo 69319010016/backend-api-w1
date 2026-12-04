@@ -1,60 +1,66 @@
-// ข้อมูลจำลองในหน่วยความจำ (In-Memory)
+// เก็บข้อมูลจำลองไว้ในหน่วยความจำ (หายเมื่อปิดเซิร์ฟเวอร์)
+const STATUSES = ['รอดำเนินการ', 'กำลังซ่อม', 'รออะไหล่', 'ซ่อมเสร็จ'];
+
 let repairRequests = [
   {
-    id: 1,
-    computerId: 101,
-    symptom: "เปิดเครื่องไม่ติด หน้าจอดำ",
-    status: "pending",
+    requestId: 1,
+    computerId: 'LAB1-PC01',
+    roomId: 'LAB1',
+    reporterId: 'std001',
     technicianId: null,
-    resultNote: ""
-  },
-  {
-    id: 2,
-    computerId: 102,
-    symptom: "เชื่อมต่อ Wi-Fi วิทยาลัยไม่ได้",
-    status: "in_progress",
-    technicianId: 501,
-    resultNote: "กำลังตรวจสอบการ์ดแลน"
+    symptom: 'เปิดเครื่องไม่ติด',
+    status: 'รอดำเนินการ',
+    resultNote: '',
+    createdAt: new Date().toISOString(),
+    completedAt: null
   }
 ];
 
-let nextId = 3;
+let nextId = 2;
 
-const getAll = () => repairRequests;
+const findAll = (filter = {}) =>
+  repairRequests.filter(r =>
+    (!filter.status || r.status === filter.status) &&
+    (!filter.roomId || r.roomId === filter.roomId)
+  );
 
-const getById = (id) => repairRequests.find((item) => item.id === id);
+const findById = (id) => repairRequests.find(r => r.requestId === id);
 
 const create = (data) => {
-  const newItem = {
-    id: nextId++,
-    computerId: Number(data.computerId),
-    symptom: data.symptom.trim(),
-    status: "pending", // เริ่มต้นที่ pending เสมอ
+  const item = {
+    requestId: nextId++,
+    computerId: data.computerId,
+    roomId: data.roomId,
+    reporterId: data.reporterId,
     technicianId: null,
-    resultNote: ""
+    symptom: data.symptom,
+    status: 'รอดำเนินการ',
+    resultNote: '',
+    createdAt: new Date().toISOString(),
+    completedAt: null
   };
-  repairRequests.push(newItem);
-  return newItem;
+  repairRequests.push(item);
+  return item;
 };
 
 const update = (id, data) => {
-  const index = repairRequests.findIndex((item) => item.id === id);
-  if (index === -1) return null;
+  const item = findById(id);
+  if (!item) return null;
 
-  repairRequests[index] = {
-    ...repairRequests[index],
-    ...(data.status !== undefined && { status: data.status }),
-    ...(data.technicianId !== undefined && { technicianId: data.technicianId }),
-    ...(data.resultNote !== undefined && { resultNote: data.resultNote })
-  };
-  return repairRequests[index];
+  const fields = ['computerId', 'roomId', 'symptom', 'status', 'technicianId', 'resultNote'];
+  fields.forEach(f => {
+    if (data[f] !== undefined) item[f] = data[f];
+  });
+
+  item.completedAt = item.status === 'ซ่อมเสร็จ' ? new Date().toISOString() : null;
+  return item;
 };
 
 const remove = (id) => {
-  const index = repairRequests.findIndex((item) => item.id === id);
+  const index = repairRequests.findIndex(r => r.requestId === id);
   if (index === -1) return false;
   repairRequests.splice(index, 1);
   return true;
 };
 
-module.exports = { getAll, getById, create, update, remove };
+module.exports = { STATUSES, findAll, findById, create, update, remove };

@@ -1,86 +1,53 @@
-const RepairModel = require("../models/repairRequest.model");
-const VALID_STATUSES = ["pending", "in_progress", "waiting_parts", "done"];
+const RepairRequest = require('../models/repairRequest.model');
 
-// 1. GET /api/v1/repair-requests (รองรับการกรอง ?status=...)
-exports.getAllRequests = (req, res) => {
-  let results = RepairModel.getAll();
-  const { status } = req.query;
-
-  if (status) {
-    results = results.filter((item) => item.status === status);
-  }
-
-  return res.status(200).json(results);
-};
-
-// 2. GET /api/v1/repair-requests/:id
-exports.getRequestById = (req, res) => {
+// แปลง :id จาก URL เป็นตัวเลข และหาข้อมูล ถ้าไม่เจอตอบ 404
+const getItemOr404 = (req, res) => {
   const id = Number(req.params.id);
-  const request = RepairModel.getById(id);
-
-  if (!request) {
-    return res.status(404).json({ message: "Request not found" });
+  const item = RepairRequest.findById(id);
+  if (!item) {
+    res.status(404).json({ success: false, message: `ไม่พบคำขอแจ้งซ่อมรหัส ${req.params.id}` });
+    return null;
   }
-
-  return res.status(200).json(request);
+  return item;
 };
 
-// 3. POST /api/v1/repair-requests
-exports.createRequest = (req, res) => {
-  const { computerId, symptom } = req.body;
-
-  // ตรวจ computerId (ต้องเป็นตัวเลข) และ symptom (ข้อความไม่ว่าง)
-  if (computerId === undefined || typeof computerId !== "number" || isNaN(computerId)) {
-    return res.status(400).json({ message: "computerId is required and must be a number" });
-  }
-  if (!symptom || typeof symptom !== "string" || symptom.trim() === "") {
-    return res.status(400).json({ message: "symptom is required and cannot be empty" });
-  }
-
-  const created = RepairModel.create({ computerId, symptom });
-  return res.status(201).json(created);
+// GET /api/v1/repair-requests (ดูรายการทั้งหมด กรองได้ ?status= &roomId=)
+exports.getAll = (req, res) => {
+  const data = RepairRequest.findAll(req.query);
+  res.status(200).json({ success: true, count: data.length, data });
 };
 
-// 4. PUT /api/v1/repair-requests/:id
-exports.updateRequest = (req, res) => {
-  const id = Number(req.params.id);
-  const existing = RepairModel.getById(id);
-
-  // ตรวจว่ามีรายการก่อน (404)
-  if (!existing) {
-    return res.status(404).json({ message: "Request not found" });
-  }
-
-  const { status, technicianId, resultNote } = req.body;
-
-  // ตรวจข้อมูล (400)
-  if (status !== undefined && !VALID_STATUSES.includes(status)) {
-    return res.status(400).json({
-      message: `Invalid status. Allowed: ${VALID_STATUSES.join(", ")}`
-    });
-  }
-
-  const updated = RepairModel.update(id, { status, technicianId, resultNote });
-  return res.status(200).json(updated);
+// GET /api/v1/repair-requests/:id (ดูรายการเดียว)
+exports.getById = (req, res) => {
+  const item = getItemOr404(req, res);
+  if (!item) return;
+  res.status(200).json({ success: true, data: item });
 };
 
-// 5. DELETE /api/v1/repair-requests/:id
-exports.deleteRequest = (req, res) => {
-  const id = Number(req.params.id);
-  const existing = RepairModel.getById(id);
+// POST /api/v1/repair-requests (แจ้งซ่อมใหม่)
+exports.create = (req, res) => {
+  const item = RepairRequest.create(req.body);
+  res.status(201).json({ success: true, data: item });
+};
 
-  // ถ้าไม่พบตอบ 404
-  if (!existing) {
-    return res.status(404).json({ message: "Request not found" });
+// PUT /api/v1/repair-requests/:id (แก้ไข / อัปเดตสถานะ)
+exports.update = (req, res) => {
+  const item = getItemOr404(req, res);
+  if (!item) return;
+  const updated = RepairRequest.update(item.requestId, req.body);
+  res.status(200).json({ success: true, data: updated });
+};
+
+// DELETE /api/v1/repair-requests/:id (ยกเลิกคำขอ)
+exports.remove = (req, res) => {
+  const item = getItemOr404(req, res);
+  if (!item) return;
+
+  // ขั้นท้าทาย : ช่างรับงานแล้ว ผู้แจ้งยกเลิกไม่ได้
+  if (item.technicianId) {
+    return res.status(409).json({ success: false, message: 'ช่างรับงานแล้ว ไม่สามารถยกเลิกได้' });
   }
 
-  // ขั้นท้าทาย: ตอบ 409 Conflict เมื่อยกเลิกคำขอที่ช่างรับงานแล้ว (ไม่ใช่ pending)
-  if (existing.status !== "pending") {
-    return res.status(409).json({
-      message: "Cannot cancel request that is already in progress or completed"
-    });
-  }
-
-  RepairModel.remove(id);
-  return res.status(204).send(); // 204 ไม่มี Body
+  RepairRequest.remove(item.requestId);
+  res.status(204).send();
 };
