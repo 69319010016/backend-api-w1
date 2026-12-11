@@ -6,6 +6,7 @@ const { validateCreate, validateUpdate } = require('../middlewares/validateRepai
 router.get('/', controller.getAll);
 router.get('/:id', controller.getById);
 router.post('/', validateCreate, controller.create);
+router.put('/:id/accept', controller.accept);
 router.put('/:id', validateUpdate, controller.update);
 router.delete('/:id', controller.remove);
 
